@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>오늘한끼 (Today's Meal) - AI 식단 매니저</title>
+
+    <!-- SEO & Social Metadata -->
+    <meta name="description" content="건강한 식습관의 시작, 오늘한끼. AI 음식 인식과 맞춤형 식단 코칭으로 매일 더 건강해지세요.">
+    <meta name="keywords" content="오늘한끼, 식단관리, AI음식인식, 칼로리계산기, 다이어트, 건강관리">
+    <meta property="og:title" content="오늘한끼 (Today's Meal)">
+    <meta property="og:description" content="AI가 추천하는 나만의 맞춤형 건강 식단!">
+    <meta property="og:image" content="assets/logo.png">
+    <meta property="og:type" content="website">
+
+    <!-- PWA & Mobile Icons -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="assets/logo.png">
+    <meta name="theme-color" content="#10b981">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="assets/logo.png">
+
+    <link href="styles.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Auth Gate (Login/Signup) -->
+    <div id="auth-gate" class="auth-gate">
+        <div class="auth-card" id="login-view">
+            <div class="auth-header">
+                <h2>오늘한끼 로그인</h2>
+                <p>다시 오신 것을 환영합니다!</p>
+            </div>
+            <div class="auth-form">
+                <div class="input-group">
+                    <label for="login-id">아이디</label>
+                    <input type="text" id="login-id" class="auth-input" placeholder="아이디를 입력하세요">
+                    <div id="login-id-error" class="error-text"></div>
+                </div>
+                <div class="input-group">
+                    <label for="login-pw">비밀번호</label>
+                    <input type="password" id="login-pw" class="auth-input" placeholder="비밀번호를 입력하세요">
+                    <div id="login-pw-error" class="error-text"></div>
+                </div>
+                <button class="primary-btn full-width" onclick="handleLogin()">로그인</button>
+            </div>
+            <div class="auth-footer">
+                계정이 없으신가요? <span class="auth-link" onclick="toggleAuthView('signup')">회원가입</span>
+            </div>
+        </div>
+
+        <div class="auth-card hidden" id="signup-view" style="display: none;">
+            <div class="auth-header">
+                <h2>회원가입</h2>
+                <p>건강한 식습관의 시작, 오늘한끼</p>
+            </div>
+            <div class="auth-form">
+                <div class="input-group">
+                    <label for="signup-id">아이디</label>
+                    <input type="text" id="signup-id" class="auth-input" placeholder="아이디를 정해주세요">
+                </div>
+                <div class="input-group">
+                    <label for="signup-pw">비밀번호</label>
+                    <input type="password" id="signup-pw" class="auth-input" placeholder="비밀번호를 정해주세요">
+                </div>
+                <div class="input-group">
+                    <label for="signup-name">이름 (닉네임)</label>
+                    <input type="text" id="signup-name" class="auth-input" placeholder="불러드릴 이름을 적어주세요">
+                </div>
+                <div class="input-group">
+                    <label for="signup-goal">일일 목표 칼로리 (kcal)</label>
+                    <input type="number" id="signup-goal" class="auth-input" value="2000">
+                </div>
+                <div class="input-group">
+                    <label for="signup-allergies">알러지 유발 식재료 (쉼표로 구분)</label>
+                    <input type="text" id="signup-allergies" class="auth-input" placeholder="예: 땅콩, 조개류, 오이">
+                </div>
+                <div class="agreement-group">
+                    <input type="checkbox" id="signup-agree">
+                    <label for="signup-agree">개인정보 수집 및 이용에 동의합니다. (필수)</label>
+                </div>
+                <button class="primary-btn full-width" onclick="handleSignup()">회원가입 완료</button>
+            </div>
+            <div class="auth-footer">
+                이미 계정이 있으신가요? <span class="auth-link" onclick="toggleAuthView('login')">로그인</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container hidden" id="main-app">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">🥗</span>
+                <h2>오늘한끼</h2>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="javascript:void(0)" class="nav-item active" onclick="switchSection('dashboard', this)">
+                    <span class="icon">📊</span>
+                    <span>대시보드</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" onclick="switchSection('coaching', this)">
+                    <span class="icon">🤖</span>
+                    <span>AI 코칭</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" onclick="openCameraModal()">
+                    <span class="icon">📷</span>
+                    <span>음식 스캔</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" onclick="switchSection('mypage', this)">
+                    <span class="icon">👤</span>
+                    <span>마이페이지</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" onclick="handleLogout()"
+                    style="margin-top: auto; color: #f87171;">
+                    <span class="icon">🚪</span>
+                    <span>로그아웃</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="greeting">
+                    <h1>안녕하세요, <strong id="user-display-name">사용자님</strong> 👋</h1>
+                    <p class="date" id="current-date">2026년 4월 8일 수요일</p>
+                </div>
+                <div class="user-profile">
+                    <div class="profile-pic"></div>
+                </div>
+            </header>
+
+            <!-- 1. Dashboard Section -->
+            <section id="section-dashboard" class="view-section">
+                <div class="content-grid">
+                    <section class="hero-card fade-in">
+                        <div class="hero-content">
+                            <h2>오늘의 건강한 목표</h2>
+                            <p>신선한 채소와 함께 하루 채소 권장량을 달성해보세요.</p>
+                            <button class="primary-btn" onclick="openCameraModal()">식사 기록하기</button>
+                        </div>
+                    </section>
+
+                    <section class="stats-overview">
+                        <div class="stat-card glass slide-up">
+                            <div class="stat-icon">🔥</div>
+                            <div class="stat-info">
+                                <h3>오늘의 칼로리</h3>
+                                <p class="stat-value"><strong id="dash-cal-current">0</strong> / <span
+                                        id="dash-cal-target">2,000</span> kcal</p>
+                                <div class="progress-bar">
+                                    <div id="dash-cal-progress" class="progress" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stat-card glass slide-up" style="animation-delay: 0.1s;">
+                            <div class="stat-icon">🥦</div>
+                            <div class="stat-info">
+                                <h3>식이섬유</h3>
+                                <p class="stat-value"><strong>12g</strong> / 25g</p>
+                                <div class="progress-bar">
+                                    <div class="progress" style="width: 48%; background: var(--secondary);"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stat-card glass slide-up" style="animation-delay: 0.2s;">
+                            <div class="stat-icon">💧</div>
+                            <div class="stat-info">
+                                <h3>수분 섭취</h3>
+                                <p class="stat-value"><strong>1.2</strong> / 2.0 L</p>
+                                <div class="progress-bar">
+                                    <div class="progress" style="width: 60%; background: #3b82f6;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="recent-meals">
+                        <div class="section-header">
+                            <h2>오늘의 식단</h2>
+                        </div>
+                        <div class="meals-grid" id="dashboard-meals-grid">
+                            <!-- Meals populated from storage -->
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- 2. AI Coaching Section -->
+            <section id="section-coaching" class="view-section hidden">
+                <div class="section-header">
+                    <h2>AI 건강 코칭 리포트</h2>
+                </div>
+                <div class="coach-report-card">
+                    <div class="coach-status-header">
+                        <span class="coach-emoji" id="coach-emoji">🤔</span>
+                        <p class="coach-message" id="coach-message">데이터를 분석 중입니다...</p>
+                    </div>
+                    <div class="weekly-stats-grid">
+                        <div class="mini-stat">
+                            <label>주간 합계 칼로리</label>
+                            <span class="value" id="coach-weekly-sum">0 kcal</span>
+                        </div>
+                        <div class="mini-stat">
+                            <label>주간 목표 칼로리</label>
+                            <span class="value" id="coach-weekly-goal">14,000 kcal</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="history-list" id="coaching-history-list">
+                    <!-- History of coaching snapshots -->
+                </div>
+            </section>
+
+            <!-- 3. My Page Section -->
+            <section id="section-mypage" class="view-section hidden">
+                <div class="section-header">
+                    <h2>마이페이지</h2>
+                </div>
+                <div class="my-page-container">
+                    <div class="tabs-nav">
+                        <button class="tab-btn active" onclick="switchTab('profile', this)">개인정보수정</button>
+                        <button class="tab-btn" onclick="switchTab('goals', this)">목표 재설정</button>
+                        <button class="tab-btn" onclick="switchTab('history', this)">나의 식단 기록</button>
+                    </div>
+                    <div class="tab-content">
+                        <!-- Profile Tab -->
+                        <div id="tab-profile" class="tab-pane">
+                            <h3>개인정보 수정</h3>
+                            <div class="auth-form" style="margin-top: 1.5rem; max-width: 400px;">
+                                <div class="input-group">
+                                    <label>이름</label>
+                                    <input type="text" id="edit-name" class="auth-input">
+                                </div>
+                                <div class="input-group">
+                                    <label>새 비밀번호</label>
+                                    <input type="password" id="edit-pw" class="auth-input" placeholder="변경할 경우만 입력">
+                                </div>
+                                <button class="primary-btn" onclick="saveProfileEdit()">저장하기</button>
+                            </div>
+                        </div>
+                        <!-- Goals Tab -->
+                        <div id="tab-goals" class="tab-pane hidden">
+                            <h3>목표 및 건강 설정</h3>
+                            <div class="auth-form" style="margin-top: 1.5rem; max-width: 400px;">
+                                <div class="input-group">
+                                    <label>일일 목표 칼로리 (kcal)</label>
+                                    <input type="number" id="edit-goal" class="auth-input">
+                                </div>
+                                <div class="input-group">
+                                    <label>알러지 유발 식재료</label>
+                                    <input type="text" id="edit-allergies" class="auth-input" placeholder="예: 오이, 땅콩">
+                                    <p class="input-hint"
+                                        style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">입력하신 재료가
+                                        포함된 요리는 추천에서 제외됩니다.</p>
+                                </div>
+                                <button class="primary-btn" onclick="saveGoalEdit()">설정 저장</button>
+                            </div>
+                        </div>
+                        <!-- History Tab -->
+                        <div id="tab-history" class="tab-pane hidden">
+                            <h3>나의 모든 식단 기록</h3>
+                            <div class="history-list" id="full-history-list" style="margin-top: 1.5rem;">
+                                <!-- Detailed history -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Camera & Action Modals -->
+    <div id="app-modal" class="modal-overlay hidden">
+
+        <!-- 1. Camera View -->
+        <div id="view-camera" class="modal-content hidden">
+            <div class="modal-header">
+                <h2>식재료 촬영</h2>
+                <button class="close-btn" onclick="closeModal()">✕</button>
+            </div>
+            <div class="camera-wrapper">
+                <video id="camera-stream" autoplay playsinline muted></video>
+                <div class="camera-overlay-frame"></div>
+            </div>
+            <div class="camera-controls">
+                <button id="btn-switch-cam" class="secondary-btn">🔄 화면 전환</button>
+                <button id="btn-capture" class="capture-btn">
+                    <div class="inner-circle"></div>
+                </button>
+                <div style="width: 100px;"></div> <!-- Spacer for flex balance -->
+            </div>
+        </div>
+
+        <!-- 2. Verification View -->
+        <div id="view-verify" class="modal-content hidden">
+            <div class="modal-header">
+                <h2>인식 결과</h2>
+                <button class="close-btn" onclick="closeModal()">✕</button>
+            </div>
+            <div class="verify-image-preview">
+                <canvas id="capture-canvas"></canvas>
+            </div>
+            <div class="verify-results">
+                <p>AI가 인식한 식재료:</p>
+                <h3 id="detected-ingredients">양배추, 방울토마토</h3>
+            </div>
+            <div class="action-buttons">
+                <button id="btn-verify-yes" class="primary-btn full-width">맞습니다</button>
+                <button id="btn-verify-no" class="danger-btn full-width">아닙니다</button>
+            </div>
+        </div>
+
+        <!-- 3. Choice View (Retake vs Manual) -->
+        <div id="view-choice" class="modal-content hidden">
+            <div class="modal-header">
+                <h2>어떻게 할까요?</h2>
+                <button class="close-btn" onclick="closeModal()">✕</button>
+            </div>
+            <div class="choice-container">
+                <button id="btn-retake" class="large-action-btn">
+                    <span class="icon">📸</span> 다시 찍기
+                </button>
+                <button id="btn-manual-input" class="large-action-btn">
+                    <span class="icon">✍️</span> 직접 입력
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. Manual Input View -->
+        <div id="view-manual" class="modal-content hidden">
+            <div class="modal-header">
+                <h2>재료 직접 입력</h2>
+                <button class="close-btn" onclick="closeModal()">✕</button>
+            </div>
+            <div class="inputs-container" id="manual-inputs-list">
+                <input type="text" class="ingredient-input" placeholder="예: 토마토">
+                <input type="text" class="ingredient-input" placeholder="예: 양상추">
+                <input type="text" class="ingredient-input" placeholder="예: 오이">
+            </div>
+            <button id="btn-add-input" class="secondary-btn full-width" style="margin-bottom: 20px;">+ 추가 입력</button>
+            <button id="btn-submit-manual" class="primary-btn full-width">확인</button>
+        </div>
+
+        <!-- 5. Recipe Recommendations View -->
+        <div id="view-recipes" class="modal-content large-modal hidden">
+            <div class="modal-header">
+                <h2>추천 요리</h2>
+                <button class="close-btn" onclick="closeModal()">✕</button>
+            </div>
+            <div class="recipes-list" id="recipe-list-container">
+                <!-- Recipe Items Generated by JS -->
+            </div>
+            <div class="action-buttons" style="margin-top: 20px;">
+                <button id="btn-refresh-recipes" class="secondary-btn">🔄 새로고침</button>
+                <button id="btn-meal-complete" class="primary-btn">✅ 식사 완료</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Celebration / Motivation Alert overlay -->
+    <div id="motivation-alert" class="alert-overlay hidden">
+        <div class="alert-box">
+            <div class="alert-icon">🎉</div>
+            <h2 id="motivation-text">잘하셨어요! 건강한 식사는 성공적인 하루의 시작입니다!</h2>
+            <button class="primary-btn"
+                onclick="document.getElementById('motivation-alert').classList.add('hidden'); closeModal();">감사합니다</button>
+        </div>
+    </div>
+
+    <script>
+        // ======= GLOBAL STATE & STORAGE =======
+        let currentUser = null;
+        let userStats = {
+            meals: [],
+            dailyGoal: 2000
+        };
+
+        const LOCAL_STORAGE_KEY = 'TODAYS_MEAL_USERS'; // Store all accounts
+        const SESSION_KEY = 'TODAYS_MEAL_LOGGED_USER'; // Store current active user ID
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initApp();
+            setupDashboard();
+            setupModals();
+            registerServiceWorker();
+        });
+
+        async function registerServiceWorker() {
+            if ('serviceWorker' in navigator) {
+                try {
+                    const registration = await navigator.serviceWorker.register('./service-worker.js');
+                    console.log('Service Worker registered with scope:', registration.scope);
+
+                    // Check for updates
+                    registration.addEventListener('updatefound', () => {
+                        const newWorker = registration.installing;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                // New content available, reload might be needed but we'll just log for now
+                                console.log('New content detected. It will be used after all tabs are closed.');
+                            }
+                        });
+                    });
+                } catch (error) {
+                    console.error('Service Worker registration failed:', error);
+                }
+            }
+        }
+
+        // Network Status Check
+        window.addEventListener('online', () => {
+            console.log('Back online');
+            // You could add a toast message here
+        });
+
+        window.addEventListener('offline', () => {
+            console.warn('Network connection lost. Serving from cache.');
+        });
+
+        function initApp() {
+            const loggedUserId = localStorage.getItem(SESSION_KEY);
+            if (loggedUserId) {
+                const users = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '{}');
+                currentUser = users[loggedUserId];
+                if (currentUser) {
+                    showMainApp();
+                } else {
+                    showAuthGate();
+                }
+            } else {
+                showAuthGate();
+            }
+        }
+
+        // ======= AUTH LOGIC =======
+        window.toggleAuthView = function (view) {
+            const loginView = document.getElementById('login-view');
+            const signupView = document.getElementById('signup-view');
+
+            if (view === 'login') {
+                loginView.style.display = 'block';
+                signupView.style.display = 'none';
+                loginView.classList.remove('hidden');
+                signupView.classList.add('hidden');
+            } else {
+                loginView.style.display = 'none';
+                signupView.style.display = 'block';
+                loginView.classList.add('hidden');
+                signupView.classList.remove('hidden');
+            }
+            clearErrors();
+        }
+
+        function clearErrors() {
+            document.getElementById('login-id-error').textContent = '';
+            document.getElementById('login-pw-error').textContent = '';
+        }
+
+        window.handleSignup = function () {
+            const id = document.getElementById('signup-id').value.trim();
+            const pw = document.getElementById('signup-pw').value.trim();
+            const name = document.getElementById('signup-name').value.trim();
+            const goal = parseInt(document.getElementById('signup-goal').value) || 2000;
+            const allergies = document.getElementById('signup-allergies').value.trim();
+            const agree = document.getElementById('signup-agree').checked;
+
+            if (!id || !pw || !name) return alert("모든 항목을 입력해주세요.");
+            if (!agree) return alert("개인정보 수집 및 이용에 동의해주세요.");
+
+            const users = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '{}');
+            if (users[id]) return alert("이미 존재하는 아이디입니다.");
+
+            users[id] = { id, pw, name, dailyGoal: goal, allergies: allergies, meals: [], coachingHistory: [] };
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(users));
+
+            alert("회원가입이 완료되었습니다! 로그인해주세요.");
+            toggleAuthView('login');
+        }
+
+        window.handleLogin = function () {
+            const id = document.getElementById('login-id').value.trim();
+            const pw = document.getElementById('login-pw').value.trim();
+
+            clearErrors();
+            const users = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '{}');
+
+            if (!users[id]) {
+                document.getElementById('login-id-error').textContent = "없는 아이디입니다.";
+                return;
+            }
+            if (users[id].pw !== pw) {
+                document.getElementById('login-pw-error').textContent = "없는 비밀번호입니다.";
+                return;
+            }
+
+            currentUser = users[id];
+            localStorage.setItem(SESSION_KEY, id);
+            showMainApp();
+        }
+
+        window.handleLogout = function () {
+            localStorage.removeItem(SESSION_KEY);
+            location.reload();
+        }
+
+        function showAuthGate() {
+            document.getElementById('auth-gate').classList.remove('hidden');
+            document.getElementById('main-app').classList.add('hidden');
+            toggleAuthView('login'); // Ensure only login is shown initially
+        }
+
+        function showMainApp() {
+            document.getElementById('auth-gate').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            updateUIFromData();
+        }
+
+        // ======= UI SYNC & DATA =======
+        function updateUIFromData() {
+            if (!currentUser) return;
+            document.getElementById('user-display-name').textContent = currentUser.name;
+            document.getElementById('dash-cal-target').textContent = currentUser.dailyGoal.toLocaleString();
+
+            // Edit profile/goals inputs
+            document.getElementById('edit-name').value = currentUser.name;
+            document.getElementById('edit-goal').value = currentUser.dailyGoal;
+            document.getElementById('edit-allergies').value = currentUser.allergies || '';
+
+            // Calculate current daily sum
+            const todayStr = new Date().toDateString();
+            const todayMeals = currentUser.meals.filter(m => new Date(m.date).toDateString() === todayStr);
+            const dailySum = todayMeals.reduce((acc, m) => acc + parseInt(m.calories), 0);
+
+            document.getElementById('dash-cal-current').textContent = dailySum.toLocaleString();
+            const progress = Math.min((dailySum / currentUser.dailyGoal) * 100, 100);
+            document.getElementById('dash-cal-progress').style.width = progress + '%';
+
+            // Populate Dash Meals List
+            const dashGrid = document.getElementById('dashboard-meals-grid');
+            dashGrid.innerHTML = '';
+            todayMeals.slice().reverse().forEach(m => {
+                const card = document.createElement('div');
+                card.className = 'meal-card grow-hover';
+                card.innerHTML = `
+                    <div class="meal-details">
+                        <span class="meal-time">${new Date(m.date).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</span>
+                        <h3>${m.name}</h3>
+                        <p>${m.calories} kcal</p>
+                    </div>
+                `;
+                dashGrid.appendChild(card);
+            });
+
+            // Populate My Page History
+            const fullHistoryGrid = document.getElementById('full-history-list');
+            fullHistoryGrid.innerHTML = '';
+            currentUser.meals.slice().reverse().forEach(m => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <div class="history-info">
+                        <h4>${m.name}</h4>
+                        <p>${new Date(m.date).toLocaleString('ko-KR')}</p>
+                    </div>
+                    <div class="history-meta">
+                        <span class="history-cal">${m.calories} kcal</span>
+                    </div>
+                `;
+                fullHistoryGrid.appendChild(item);
+            });
+
+            runAICoaching();
+        }
+
+        function persistUserData() {
+            const users = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '{}');
+            users[currentUser.id] = currentUser;
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(users));
+            updateUIFromData();
+        }
+
+        // ======= NAVIGATION =======
+        window.switchSection = function (section, el) {
+            document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('section-' + section).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            if (el) el.classList.add('active');
+        }
+
+        window.switchTab = function (tabId, el) {
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // ======= COACHING LOGIC =======
+        function runAICoaching() {
+            const weeklyGoal = currentUser.dailyGoal * 7;
+            const now = Date.now();
+            const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
+
+            const weeklyMeals = currentUser.meals.filter(m => new Date(m.date).getTime() > sevenDaysAgo);
+            const weeklySum = weeklyMeals.reduce((acc, m) => acc + parseInt(m.calories), 0);
+
+            document.getElementById('coach-weekly-sum').textContent = weeklySum.toLocaleString() + " kcal";
+            document.getElementById('coach-weekly-goal').textContent = weeklyGoal.toLocaleString() + " kcal";
+
+            const msgEl = document.getElementById('coach-message');
+            const emojiEl = document.getElementById('coach-emoji');
+
+            if (weeklySum <= weeklyGoal) {
+                msgEl.textContent = "정말 잘하고 계시네요! 권장 칼로리 이내로 아주 건강한 식습관을 유지하고 계십니다. ✨";
+                emojiEl.textContent = "🌟";
+            } else {
+                msgEl.textContent = "조금만 더 분발해볼까요? 최근 주간 섭취량이 목표를 초과했습니다. 다음 식사는 가벼운 채소 위주를 추천드려요! 🔥";
+                emojiEl.textContent = "💪";
+            }
+        }
+
+        // ======= MODAL & CAMERA (SAME AS BEFORE) =======
+        let currentStream = null;
+        let currentFacingMode = 'environment';
+        const viewIds = ['view-camera', 'view-verify', 'view-choice', 'view-manual', 'view-recipes'];
+
+        function showView(viewId) {
+            document.getElementById('app-modal').classList.remove('hidden');
+            viewIds.forEach(id => document.getElementById(id).classList.add('hidden'));
+            if (viewId) document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        window.closeModal = function () {
+            document.getElementById('app-modal').classList.add('hidden');
+            stopCamera();
+        }
+
+        window.openCameraModal = function () {
+            showView('view-camera');
+            startCamera();
+        }
+
+        async function startCamera() {
+            const video = document.getElementById('camera-stream');
+            if (currentStream) stopCamera();
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert("이 브라우저는 카메라 기능을 지원하지 않거나, 보안 연결(HTTPS)이 필요합니다.");
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: currentFacingMode,
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+                currentStream = stream;
+                video.srcObject = stream;
+
+                // Explicitly play and handle metadata
+                video.onloadedmetadata = () => {
+                    video.play().catch(e => console.error("Video play failed:", e));
+                };
+            } catch (err) {
+                console.error("Camera access error:", err);
+                if (err.name === 'NotAllowedError') {
+                    alert("카메라 권한이 거부되었습니다. 브라우저 설정에서 카메라 접근을 허용해 주세요.");
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    alert("카메라를 찾을 수 없습니다. 장치 연결을 확인해 주세요.");
+                } else {
+                    alert("카메라를 시작하는 중 오류가 발생했습니다: " + err.message);
+                }
+            }
+        }
+
+        function stopCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+        }
+
+        function setupDashboard() {
+            const dateElement = document.getElementById('current-date');
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            dateElement.textContent = new Date().toLocaleDateString('ko-KR', options);
+        }
+
+        function setupModals() {
+            // Camera Logic
+            document.getElementById('btn-switch-cam').addEventListener('click', () => {
+                currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+                startCamera();
+            });
+
+            document.getElementById('btn-capture').addEventListener('click', () => {
+                const video = document.getElementById('camera-stream');
+                const canvas = document.getElementById('capture-canvas');
+                canvas.width = video.videoWidth || 640;
+                canvas.height = video.videoHeight || 480;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                const mocks = ["양배추, 방울토마토", "아보카도, 연어", "닭가슴살, 브로콜리"];
+                document.getElementById('detected-ingredients').textContent = mocks[Math.floor(Math.random() * mocks.length)];
+                stopCamera();
+                showView('view-verify');
+            });
+
+            document.getElementById('btn-verify-yes').addEventListener('click', () => {
+                loadRecommendations();
+                showView('view-recipes');
+            });
+
+            document.getElementById('btn-verify-no').addEventListener('click', () => showView('view-choice'));
+            document.getElementById('btn-retake').addEventListener('click', () => openCameraModal());
+            document.getElementById('btn-manual-input').addEventListener('click', () => {
+                document.getElementById('manual-inputs-list').innerHTML = `
+                    <input type="text" class="ingredient-input" placeholder="예: 토마토">
+                    <input type="text" class="ingredient-input" placeholder="예: 양상추">
+                    <input type="text" class="ingredient-input" placeholder="예: 오이">
+                `;
+                showView('view-manual');
+            });
+
+            document.getElementById('btn-add-input').addEventListener('click', () => {
+                const input = document.createElement('input');
+                input.type = 'text'; input.className = 'ingredient-input'; input.placeholder = '재료명 입력';
+                document.getElementById('manual-inputs-list').appendChild(input);
+            });
+
+            document.getElementById('btn-submit-manual').addEventListener('click', () => {
+                loadRecommendations();
+                showView('view-recipes');
+            });
+
+            document.getElementById('btn-refresh-recipes').addEventListener('click', () => loadRecommendations());
+
+            document.getElementById('btn-meal-complete').addEventListener('click', () => {
+                const selected = document.querySelector('.recipe-item-card.selected');
+                if (!selected) return alert("드신 요리를 선택해주세요!");
+
+                const recipeName = selected.dataset.name;
+                const recipeCals = selected.dataset.calories;
+
+                currentUser.meals.push({
+                    name: recipeName,
+                    calories: recipeCals,
+                    date: new Date().toISOString()
+                });
+                persistUserData();
+
+                const quotes = ["👍 멋집니다! 스스로를 위한 건강한 선택입니다!", "🌱 오늘도 건강해지셨네요!", "💪 완벽한 식사 기록입니다!"];
+                document.getElementById('motivation-text').textContent = quotes[Math.floor(Math.random() * quotes.length)];
+
+                closeModal();
+                document.getElementById('motivation-alert').classList.remove('hidden');
+            });
+        }
+
+        const recipeDatabase = [
+            { name: "닭가슴살 샐러드", calories: "230", emoji: "🥗", ingredients: ["닭가슴살", "양상추", "토마토", "오리엔탈 드레싱"] },
+            { name: "아보카도 연어 볼", calories: "420", emoji: "🥑", ingredients: ["연어", "아보카도", "현미밥", "간장"] },
+            { name: "토마토 계란 볶음", calories: "180", emoji: "🍳", ingredients: ["계란", "토마토", "대파", "굴소스"] },
+            { name: "소고기 채소말이", calories: "350", emoji: "🥩", ingredients: ["소고기", "당근", "부추", "팽이버섯"] },
+            { name: "두부 곤약면 볶음", calories: "310", emoji: "🍜", ingredients: ["두부", "곤약면", "청경채", "새우"] },
+            { name: "그릭 요거트볼", calories: "210", emoji: "🥣", ingredients: ["요거트", "블루베리", "그래놀라", "꿀"] }
+        ];
+
+        function loadRecommendations() {
+            const listContainer = document.getElementById('recipe-list-container');
+            listContainer.innerHTML = '';
+
+            // Get user allergies as an array
+            const userAllergies = (currentUser.allergies || "").split(',').map(s => s.trim().toLowerCase()).filter(s => s !== "");
+
+            // Filter recipes based on allergies
+            const filteredRecipes = recipeDatabase.filter(recipe => {
+                if (userAllergies.length === 0) return true;
+
+                // Check if any ingredient contains any allergy keyword
+                return !recipe.ingredients.some(ingredient => {
+                    const ingredientLower = ingredient.toLowerCase();
+                    return userAllergies.some(allergy => ingredientLower.includes(allergy));
+                });
+            });
+
+            const shuffled = [...filteredRecipes].sort(() => 0.5 - Math.random());
+
+            if (shuffled.length === 0) {
+                listContainer.innerHTML = '<p style="text-align:center; padding: 2rem; color: var(--text-muted);">알러지 설정을 제외하고 추천할 메뉴가 없습니다. :(</p>';
+                return;
+            }
+
+            shuffled.slice(0, 5).forEach((recipe) => {
+                const card = document.createElement('div');
+                card.className = 'recipe-item-card';
+                card.dataset.name = recipe.name;
+                card.dataset.calories = recipe.calories;
+                card.innerHTML = `<div class="recipe-info"><h3>${recipe.emoji} ${recipe.name}</h3><p>${recipe.calories} kcal</p></div>`;
+                card.addEventListener('click', () => {
+                    document.querySelectorAll('.recipe-item-card').forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                });
+                listContainer.appendChild(card);
+            });
+        }
+
+        // ======= MY PAGE EDITING =======
+        window.saveProfileEdit = function () {
+            const name = document.getElementById('edit-name').value.trim();
+            const pw = document.getElementById('edit-pw').value.trim();
+            if (!name) return alert("이름을 입력해주세요.");
+            currentUser.name = name;
+            if (pw) currentUser.pw = pw;
+            persistUserData();
+            alert("개인정보가 수정되었습니다.");
+        }
+
+        window.saveGoalEdit = function () {
+            const goal = parseInt(document.getElementById('edit-goal').value);
+            const allergies = document.getElementById('edit-allergies').value.trim();
+            if (!goal) return alert("유효한 칼로리를 입력해주세요.");
+            currentUser.dailyGoal = goal;
+            currentUser.allergies = allergies;
+            persistUserData();
+            alert("목표 및 건강 설정이 저장되었습니다.");
+        }
+    </script>
+</body>
+
+</html>
